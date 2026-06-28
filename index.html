@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ともいきトーク</title>
+<style>
+  :root{ --brand:#2b8a7e; --brand-d:#1f6b61; --bg:#eef1f3; --panel:#fff; --line:#e2e6ea; --me:#d8f1ea; --txt:#1f2937; --muted:#6b7280; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:-apple-system,"Segoe UI","Hiragino Kaku Gothic ProN","Meiryo",sans-serif; color:var(--txt); background:var(--bg); }
+  button{ cursor:pointer; font:inherit; } input,textarea,select{ font:inherit; }
+  .hidden{ display:none !important; }
+  .av{ width:34px; height:34px; border-radius:50%; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; flex:0 0 auto; }
+
+  /* ログイン */
+  #auth{ min-height:100vh; display:flex; align-items:center; justify-content:center; }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:28px; width:340px; box-shadow:0 6px 24px rgba(0,0,0,.06); }
+  .card h1{ margin:0 0 4px; font-size:20px; color:var(--brand-d); }
+  .card p.sub{ margin:0 0 18px; font-size:12px; color:var(--muted); }
+  .card label{ display:block; font-size:12px; margin:10px 0 4px; color:#374151; }
+  .card input{ width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; }
+  .card .primary{ width:100%; margin-top:16px; padding:11px; background:var(--brand); color:#fff; border:none; border-radius:8px; font-weight:600; }
+  .card .switch{ margin-top:12px; text-align:center; font-size:12px; } .card .switch a{ color:var(--brand); cursor:pointer; }
+  .err{ color:#c0392b; font-size:12px; margin-top:10px; min-height:16px; }
+
+  /* 本体: 3ペイン */
+  #app{ display:grid; grid-template-columns:268px 1fr; height:100vh; }
+  .side{ background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-width:0; }
+  .side .head{ padding:12px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; }
+  .side .head .who{ font-size:13px; font-weight:600; line-height:1.2; } .side .head .dep{ font-size:11px; color:var(--muted); }
+  .tabs{ display:flex; border-bottom:1px solid var(--line); }
+  .tabs button{ flex:1; padding:9px 0; background:none; border:none; font-size:12px; color:var(--muted); border-bottom:2px solid transparent; }
+  .tabs button.on{ color:var(--brand-d); border-bottom-color:var(--brand); font-weight:600; }
+  .listwrap{ flex:1; overflow:auto; }
+  .secttl{ padding:10px 14px 4px; font-size:11px; color:var(--muted); }
+  .item{ padding:9px 14px; cursor:pointer; display:flex; align-items:center; gap:10px; font-size:14px; }
+  .item:hover{ background:#eef3f2; } .item.active{ background:var(--me); }
+  .item .nm{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .side .foot{ padding:10px; border-top:1px solid var(--line); display:flex; gap:6px; flex-wrap:wrap; }
+  .side .foot button{ flex:1; padding:8px; border:1px solid var(--line); background:#fff; border-radius:8px; font-size:12px; }
+
+  .main{ display:flex; flex-direction:column; min-width:0; }
+  .topbar{ padding:10px 16px; border-bottom:1px solid var(--line); background:#fff; display:flex; align-items:center; justify-content:space-between; }
+  .topbar .rname{ font-weight:700; } .topbar .rmeta{ font-size:11px; color:var(--muted); }
+  .topbar .tools button{ border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 10px; font-size:12px; margin-left:6px; }
+  .body{ flex:1; display:flex; min-height:0; }
+  .msgs{ flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  .row{ display:flex; gap:10px; }
+  .row .content{ min-width:0; flex:1; }
+  .row .meta{ font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .row .meta b{ color:#374151; }
+  .row .bubble{ background:#fff; border:1px solid var(--line); border-radius:0 10px 10px 10px; padding:8px 12px; white-space:pre-wrap; word-break:break-word; display:inline-block; }
+  .row.me .bubble{ background:var(--me); }
+  .row .to{ display:inline-block; font-size:11px; background:#fde68a; color:#92400e; border-radius:6px; padding:1px 6px; margin-bottom:3px; }
+  .row .acts{ font-size:11px; margin-top:3px; visibility:hidden; }
+  .row:hover .acts{ visibility:visible; }
+  .row .acts a{ color:var(--brand); margin-right:10px; cursor:pointer; }
+  .composer{ border-top:1px solid var(--line); background:#fff; padding:10px 12px; }
+  .composer .toline{ font-size:12px; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .composer .toline select{ padding:4px; border:1px solid var(--line); border-radius:6px; }
+  .composer .inrow{ display:flex; gap:8px; }
+  .composer textarea{ flex:1; resize:none; height:50px; padding:10px; border:1px solid var(--line); border-radius:10px; }
+  .composer button.send{ background:var(--brand); color:#fff; border:none; border-radius:10px; padding:0 18px; font-weight:600; }
+  .empty{ flex:1; display:flex; align-items:center; justify-content:center; color:#9ca3af; }
+
+  /* 右パネル */
+  .rpanel{ width:300px; border-left:1px solid var(--line); background:#fafbfc; overflow:auto; padding:14px; }
+  .rpanel h3{ margin:0 0 8px; font-size:14px; }
+  .rpanel .add{ display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .rpanel .add input,.rpanel .add select{ padding:7px; border:1px solid var(--line); border-radius:7px; }
+  .rpanel .add input.body{ flex:1 1 100%; }
+  .rpanel .add button{ background:var(--brand); color:#fff; border:none; border-radius:7px; padding:7px 12px; }
+  .task{ border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:8px; font-size:13px; background:#fff; }
+  .task.done .b{ text-decoration:line-through; color:#9ca3af; }
+  .task .sub{ font-size:11px; color:var(--muted); margin-top:3px; }
+  .mem{ display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13px; }
+  .pill{ display:inline-block; font-size:10px; padding:1px 6px; border-radius:8px; background:#eef3f2; color:var(--brand-d); }
+</style>
+</head>
+<body>
+
+<!-- ログイン -->
+<div id="auth">
+  <div class="card">
+    <h1>ともいきトーク</h1>
+    <p class="sub">医療法人ともいき会 社内連絡ツール</p>
+    <div id="nameRow" class="hidden"><label>氏名</label><input id="f_name" placeholder="山田 太郎" /></div>
+    <label>メールアドレス</label><input id="f_email" type="email" placeholder="you@tomoikikai.net" />
+    <label>パスワード</label><input id="f_pass" type="password" placeholder="6文字以上" />
+    <button class="primary" id="authBtn">ログイン</button>
+    <div class="err" id="authErr"></div>
+    <div class="switch" id="authSwitch">アカウントをお持ちでない方は <a id="toSignup">新規登録</a></div>
+  </div>
+</div>
+
+<!-- 本体 -->
+<div id="app" class="hidden">
+  <div class="side">
+    <div class="head">
+      <div class="av" id="meAv"></div>
+      <div><div class="who" id="meName"></div><div class="dep" id="meDep"></div></div>
+    </div>
+    <div class="tabs">
+      <button class="on" data-tab="chats" id="tabChats">チャット</button>
+      <button data-tab="members" id="tabMembers">メンバー</button>
+      <button data-tab="mytasks" id="tabMytasks">自分のタスク</button>
+    </div>
+    <div class="listwrap" id="listwrap"></div>
+    <div class="foot">
+      <button id="btnNewGroup">＋グループ</button>
+      <button id="btnMyChat">マイチャット</button>
+      <button id="btnLogout" style="flex:1 1 100%">ログアウト</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div><div class="rname" id="roomName">チャットを選択してください</div><div class="rmeta" id="roomMeta"></div></div>
+      <div class="tools"><button id="btnPanel" class="hidden">情報・タスク</button></div>
+    </div>
+    <div class="body">
+      <div class="msgs" id="msgs"><div class="empty">左の一覧からチャットを選ぶか、新しく作成してください</div></div>
+      <div class="rpanel hidden" id="rpanel"></div>
+    </div>
+    <div class="composer hidden" id="composer">
+      <div class="toline">To: <select id="toSel"><option value="">(なし)</option></select>
+        <span style="color:var(--muted);font-size:11px">宛先を指定すると相手に強調表示されます</span></div>
+      <div class="inrow">
+        <textarea id="msgInput" placeholder="メッセージ (Enter送信 / Shift+Enter改行)"></textarea>
+        <button class="send" id="btnSend">送信</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===================================================================
+// ① Supabase の値を入れてください(SETUP参照)
+const SUPABASE_URL = "https://kwphdhfodxwxedhxpphx.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_X4WPCXyVmy2YY9v125eSXQ_71Ih5h6U";
+// ===================================================================
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+let me=null, profiles={}, rooms=[], roomMembers={}, currentRoom=null, ch=null, tab="chats", signupMode=false;
+
+const initials = (n)=> (n||"?").trim().slice(0,2);
+const esc = (s)=> (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (t)=> new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+const nameOf = (id)=> profiles[id]?.full_name || "(不明)";
+
+// ---------- 認証切替 ----------
+function bindToSignup(){ $("toSignup").onclick = toggleAuth; }
+function toggleAuth(){
+  signupMode=!signupMode;
+  $("nameRow").classList.toggle("hidden",!signupMode);
+  $("authBtn").textContent = signupMode?"新規登録":"ログイン";
+  $("authSwitch").innerHTML = signupMode
+    ? 'すでにアカウントをお持ちの方は <a id="toSignup">ログイン</a>'
+    : 'アカウントをお持ちでない方は <a id="toSignup">新規登録</a>';
+  bindToSignup();
+}
+bindToSignup();
+$("authBtn").onclick = async ()=>{
+  $("authErr").textContent="";
+  const email=$("f_email").value.trim(), pass=$("f_pass").value;
+  try{
+    if(signupMode){
+      const { error } = await sb.auth.signUp({ email, password:pass, options:{ data:{ full_name:$("f_name").value.trim() } } });
+      if(error) throw error;
+      $("authErr").style.color="#1f6b61"; $("authErr").textContent="登録しました。確認メールが必要な場合はリンクを開いてからログインしてください。";
+    }else{
+      const { error } = await sb.auth.signInWithPassword({ email, password:pass });
+      if(error) throw error;
+    }
+  }catch(e){ $("authErr").style.color="#c0392b"; $("authErr").textContent=e.message||String(e); }
+};
+$("btnLogout").onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
+
+sb.auth.onAuthStateChange((_e,s)=>{ if(s && !me) boot(s); });
+sb.auth.getSession().then(({data})=>{ if(data.session) boot(data.session); });
+
+async function boot(session){
+  me=session.user;
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden");
+  await loadProfiles();
+  const p=profiles[me.id]||{};
+  $("meAv").textContent=initials(p.full_name||me.email); $("meName").textContent=p.full_name||me.email; $("meDep").textContent=p.department||"";
+  await loadRooms(); renderList();
+}
+
+async function loadProfiles(){
+  const { data } = await sb.from("profiles").select("*");
+  profiles={}; (data||[]).forEach(p=>profiles[p.id]=p);
+  // To セレクトを更新
+  const sel=$("toSel"); if(sel){ sel.innerHTML='<option value="">(なし)</option>'+Object.values(profiles).filter(p=>p.id!==me.id).map(p=>`<option value="${p.id}">${esc(p.full_name)}</option>`).join(""); }
+}
+
+async function loadRooms(){
+  const [{ data:rs }, { data:ms }] = await Promise.all([
+    sb.from("rooms").select("*").order("created_at"),
+    sb.from("room_members").select("*")
+  ]);
+  rooms=rs||[]; roomMembers={};
+  (ms||[]).forEach(m=>{ (roomMembers[m.room_id]=roomMembers[m.room_id]||[]).push(m.user_id); });
+}
+
+function roomLabel(r){
+  if(r.is_dm){
+    const others=(roomMembers[r.id]||[]).filter(u=>u!==me.id);
+    if(others.length===0) return "マイチャット";
+    return others.map(nameOf).join(", ");
+  }
+  return r.name;
+}
+
+// ---------- 左ペインのタブ ----------
+document.querySelectorAll(".tabs button").forEach(b=> b.onclick=()=>{ tab=b.dataset.tab; document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); renderList(); });
+
+function renderList(){
+  const w=$("listwrap"); w.innerHTML="";
+  if(tab==="chats"){
+    const groups=rooms.filter(r=>!r.is_dm), dms=rooms.filter(r=>r.is_dm);
+    w.innerHTML += '<div class="secttl">グループ</div>';
+    groups.forEach(r=>w.appendChild(roomItem(r)));
+    if(groups.length===0) w.innerHTML+='<div class="item" style="color:#9ca3af;cursor:default">なし（＋グループで作成）</div>';
+    w.innerHTML += '<div class="secttl">ダイレクト / マイチャット</div>';
+    dms.forEach(r=>w.appendChild(roomItem(r)));
+  } else if(tab==="members"){
+    w.innerHTML += '<div class="secttl">登録メンバー（クリックでDM開始）</div>';
+    Object.values(profiles).forEach(p=>{
+      const el=document.createElement("div"); el.className="item";
+      el.innerHTML=`<div class="av">${esc(initials(p.full_name))}</div><div class="nm">${esc(p.full_name)}${p.id===me.id?' <span class="pill">自分</span>':''}<div class="dep" style="font-size:11px;color:var(--muted)">${esc(p.department||"")}</div></div>`;
+      if(p.id!==me.id) el.onclick=()=>startDM(p.id);
+      w.appendChild(el);
+    });
+  } else if(tab==="mytasks"){
+    renderMyTasks(w);
+  }
+}
+function roomItem(r){
+  const el=document.createElement("div");
+  el.className="item"+(currentRoom?.id===r.id?" active":"");
+  const lbl=roomLabel(r);
+  el.innerHTML=`<div class="av">${esc(initials(lbl))}</div><div class="nm">${esc(lbl)}</div>`;
+  el.onclick=()=>openRoom(r);
+  return el;
+}
+
+// ---------- ルーム作成/DM ----------
+$("btnNewGroup").onclick = async ()=>{
+  const name=prompt("グループ名(例: 看護部, 事務連絡)"); if(!name) return;
+  const id=crypto.randomUUID();
+  let e=(await sb.from("rooms").insert({id,name,created_by:me.id})).error; if(e) return alert(e.message);
+  e=(await sb.from("room_members").insert({room_id:id,user_id:me.id})).error; if(e) return alert(e.message);
+  await loadRooms(); renderList(); openRoom(rooms.find(r=>r.id===id));
+};
+$("btnMyChat").onclick = async ()=>{
+  let mine=rooms.find(r=>r.is_dm && (roomMembers[r.id]||[]).filter(u=>u!==me.id).length===0);
+  if(mine) return openRoom(mine);
+  const id=crypto.randomUUID();
+  let e=(await sb.from("rooms").insert({id,name:"マイチャット",is_dm:true,created_by:me.id})).error; if(e) return alert(e.message);
+  e=(await sb.from("room_members").insert({room_id:id,user_id:me.id})).error; if(e) return alert(e.message);
+  await loadRooms(); renderList(); openRoom(rooms.find(r=>r.id===id));
+};
+async function startDM(otherId){
+  // 既存DMを探す
+  let dm=rooms.find(r=>r.is_dm && (roomMembers[r.id]||[]).length===2 && roomMembers[r.id].includes(otherId) && roomMembers[r.id].includes(me.id));
+  if(dm){ tab="chats"; document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab==="chats")); renderList(); return openRoom(dm); }
+  const id=crypto.randomUUID();
+  let e=(await sb.from("rooms").insert({id,name:"DM",is_dm:true,created_by:me.id})).error; if(e) return alert(e.message);
+  e=(await sb.from("room_members").insert([{room_id:id,user_id:me.id},{room_id:id,user_id:otherId}])).error; if(e) return alert(e.message);
+  await loadRooms(); tab="chats"; document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab==="chats")); renderList(); openRoom(rooms.find(r=>r.id===id));
+}
+
+// ---------- ルームを開く ----------
+async function openRoom(room){
+  if(!room) return;
+  currentRoom=room;
+  $("roomName").textContent=roomLabel(room);
+  const mem=(roomMembers[room.id]||[]);
+  $("roomMeta").textContent=(room.is_dm?"ダイレクト":"グループ")+" ・ "+mem.length+"名";
+  $("composer").classList.remove("hidden"); $("btnPanel").classList.remove("hidden");
+  renderList();
+  await loadMessages(); subscribe();
+}
+
+// ---------- メッセージ ----------
+async function loadMessages(){
+  const { data, error } = await sb.from("messages").select("*").eq("room_id",currentRoom.id).order("created_at");
+  const box=$("msgs"); box.innerHTML="";
+  if(error){ box.innerHTML='<div class="empty">'+esc(error.message)+'</div>'; return; }
+  if(!data||data.length===0){ box.innerHTML='<div class="empty">最初のメッセージを送ってみましょう</div>'; return; }
+  data.forEach(m=>box.appendChild(msgRow(m)));
+  box.scrollTop=box.scrollHeight;
+}
+function msgRow(m){
+  const mine=m.user_id===me.id;
+  const el=document.createElement("div"); el.className="row"+(mine?" me":"");
+  const toBadge = m.to_user ? `<div class="to">To: ${esc(nameOf(m.to_user))}</div>` : "";
+  const edited = m.edited_at ? ' <span style="font-size:10px;color:#9ca3af">(編集済)</span>' : "";
+  el.innerHTML =
+    `<div class="av">${esc(initials(nameOf(m.user_id)))}</div>
+     <div class="content">
+       <div class="meta"><b>${esc(nameOf(m.user_id))}</b> ・ ${fmt(m.created_at)}${edited}</div>
+       ${toBadge}<div class="bubble">${esc(m.body)}</div>
+       <div class="acts">
+         <a data-act="task">タスク化</a>
+         ${mine?'<a data-act="edit">編集</a><a data-act="del">削除</a>':''}
+       </div>
+     </div>`;
+  el.querySelector('[data-act="task"]').onclick=()=>openPanel("task", m);
+  if(mine){
+    el.querySelector('[data-act="edit"]').onclick=async()=>{
+      const nv=prompt("メッセージを編集", m.body); if(nv==null) return;
+      const e=(await sb.from("messages").update({body:nv,edited_at:new Date().toISOString()}).eq("id",m.id)).error;
+      if(e) return alert(e.message); loadMessages();
+    };
+    el.querySelector('[data-act="del"]').onclick=async()=>{
+      if(!confirm("このメッセージを削除しますか？")) return;
+      const e=(await sb.from("messages").delete().eq("id",m.id)).error; if(e) return alert(e.message); loadMessages();
+    };
+  }
+  return el;
+}
+function subscribe(){
+  if(ch) sb.removeChannel(ch);
+  const rid=currentRoom.id;
+  ch=sb.channel("room:"+rid)
+    .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"room_id=eq."+rid}, ()=>{ if(currentRoom?.id===rid) loadMessages(); })
+    .on("postgres_changes",{event:"*",schema:"public",table:"tasks",filter:"room_id=eq."+rid}, ()=>{ if(currentRoom?.id===rid && $("rpanel").dataset.mode==="task") openPanel("task"); })
+    .subscribe();
+}
+async function send(){
+  const ta=$("msgInput"), body=ta.value.trim(); if(!body||!currentRoom) return;
+  const to=$("toSel").value||null; ta.value="";
+  const e=(await sb.from("messages").insert({room_id:currentRoom.id,user_id:me.id,body,to_user:to}).select()).error;
+  if(e){ alert(e.message); return; }
+  $("toSel").value=""; loadMessages();
+}
+$("btnSend").onclick=send;
+$("msgInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send(); }});
+
+// ---------- 右パネル(タスク/メンバー) ----------
+$("btnPanel").onclick=()=>{ const p=$("rpanel"); if(!p.classList.contains("hidden")&&p.dataset.mode==="task"){ p.classList.add("hidden"); } else openPanel("task"); };
+async function openPanel(mode, fromMsg){
+  const p=$("rpanel"); p.classList.remove("hidden"); p.dataset.mode=mode;
+  const { data:tasks } = await sb.from("tasks").select("*").eq("room_id",currentRoom.id).order("created_at");
+  const mem=(roomMembers[currentRoom.id]||[]);
+  const memOpts=mem.map(u=>`<option value="${u}">${esc(nameOf(u))}</option>`).join("");
+  const dirOpts=Object.values(profiles).filter(pr=>!mem.includes(pr.id)).map(pr=>`<option value="${pr.id}">${esc(pr.full_name)}</option>`).join("");
+  p.innerHTML =
+    `<h3>タスク</h3>
+     <div class="add">
+       <input class="body" id="tBody" placeholder="タスク内容" value="${fromMsg?esc(fromMsg.body):''}"/>
+       <select id="tAssignee"><option value="">担当(任意)</option>${memOpts}</select>
+       <input id="tDue" type="date"/>
+       <button id="tAdd">追加</button>
+     </div>
+     <div id="tList"></div>
+     <h3 style="margin-top:18px">メンバー（${mem.length}名）</h3>
+     <div id="mList"></div>
+     ${currentRoom.created_by===me.id && !currentRoom.is_dm ? `<div class="add" style="margin-top:8px"><select id="addUser"><option value="">メンバー追加…</option>${dirOpts}</select><button id="addBtn">追加</button></div>`:''}`;
+  // タスク一覧
+  const tl=p.querySelector("#tList");
+  (tasks||[]).forEach(t=>{
+    const d=document.createElement("div"); d.className="task"+(t.status==="done"?" done":"");
+    d.innerHTML=`<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" ${t.status==="done"?"checked":""}/><span class="b">${esc(t.body)}</span></label>
+      <div class="sub">担当: ${t.assigned_to?esc(nameOf(t.assigned_to)):"—"} ／ 期限: ${t.due_date||"—"}</div>`;
+    d.querySelector("input").onchange=async(e)=>{ await sb.from("tasks").update({status:e.target.checked?"done":"open"}).eq("id",t.id); openPanel("task"); };
+    tl.appendChild(d);
+  });
+  if(!tasks||tasks.length===0) tl.innerHTML='<div style="color:#9ca3af;font-size:13px">タスクはありません</div>';
+  // メンバー一覧
+  const ml=p.querySelector("#mList");
+  mem.forEach(u=>{ const e=document.createElement("div"); e.className="mem"; e.innerHTML=`<div class="av">${esc(initials(nameOf(u)))}</div>${esc(nameOf(u))}${u===currentRoom.created_by?' <span class="pill">作成者</span>':''}`; ml.appendChild(e); });
+  // 追加ボタン
+  p.querySelector("#tAdd").onclick=async()=>{
+    const body=p.querySelector("#tBody").value.trim(); if(!body) return;
+    const assignee=p.querySelector("#tAssignee").value||null; const due=p.querySelector("#tDue").value||null;
+    const e=(await sb.from("tasks").insert({room_id:currentRoom.id,body,assigned_to:assignee,due_date:due,created_by:me.id,message_id:fromMsg?fromMsg.id:null})).error;
+    if(e) return alert(e.message); openPanel("task");
+  };
+  if(p.querySelector("#addBtn")) p.querySelector("#addBtn").onclick=async()=>{
+    const uid=p.querySelector("#addUser").value; if(!uid) return;
+    const e=(await sb.from("room_members").insert({room_id:currentRoom.id,user_id:uid})).error;
+    if(e) return alert("追加できませんでした: "+e.message);
+    await loadRooms(); openRoom(currentRoom); openPanel("task");
+  };
+}
+
+// ---------- 自分のタスク(横断) ----------
+async function renderMyTasks(w){
+  w.innerHTML='<div class="secttl">自分が担当のタスク</div>';
+  const { data } = await sb.from("tasks").select("*").eq("assigned_to",me.id).neq("status","done").order("due_date",{nullsFirst:false});
+  const roomName={}; rooms.forEach(r=>roomName[r.id]=roomLabel(r));
+  if(!data||data.length===0){ w.innerHTML+='<div class="item" style="color:#9ca3af;cursor:default">未完了のタスクはありません</div>'; return; }
+  data.forEach(t=>{
+    const el=document.createElement("div"); el.className="task"; el.style.margin="6px 10px";
+    el.innerHTML=`<label style="display:flex;gap:8px"><input type="checkbox"/><span class="b">${esc(t.body)}</span></label>
+      <div class="sub">${esc(roomName[t.room_id]||"")} ／ 期限: ${t.due_date||"—"}</div>`;
+    el.querySelector("input").onchange=async()=>{ await sb.from("tasks").update({status:"done"}).eq("id",t.id); renderList(); };
+    w.appendChild(el);
+  });
+}
+</script>
+</body>
+</html>
